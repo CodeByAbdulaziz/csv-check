@@ -1,0 +1,5 @@
+order_id,customer_id,total_sar
+A100,C01,120
+A101,C02,85
+A100,C03,150
+A102,C02,95

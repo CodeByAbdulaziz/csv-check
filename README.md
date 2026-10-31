@@ -8,6 +8,7 @@ A small Python tool to find common problems in CSV files before analysis.
 
 - Empty and whitespace-only cells
 - Repeated rows
+- Repeated values in selected columns, such as order IDs
 - Missing or repeated column names
 - Rows with too many or too few columns
 - Empty files and CSV parsing errors
@@ -62,6 +63,26 @@ This sample has three rows and no issues. Quoted separators stay inside the cell
 
 You can also combine this option with `--json`. The separator must be one character; newlines and NUL are not allowed. Pass an actual tab character for tab-separated files.
 
+## Unique values in a column
+
+Two rows can have different values but still use the same order ID. Use `--unique` to check a column:
+
+```bash
+python csv_check.py examples/orders.csv --unique order_id
+```
+
+This reports `A100` at row 4, first seen at row 2. It returns exit code 1 because the order ID is repeated. The sample orders are made up.
+
+Repeat the option to check more columns. Each column is checked on its own; this does not check a combined key.
+
+```bash
+python csv_check.py examples/orders.csv --unique order_id --unique customer_id --json
+```
+
+The report adds a `unique_columns` list with each column's name, position, and repeats. Every repeat includes its value, row number, and first row number. Without `--unique`, the report stays the same as before.
+
+Column names are case-sensitive and ignore outer spaces. A missing or repeated header name returns exit code 2 because the tool cannot choose a column. Empty cells and cells containing only spaces are skipped by this check; they are still counted as missing cells. Other values are compared exactly, including spaces and letter case. The first copy is kept as the reference for every later repeat. You can combine `--unique` with `--delimiter`.
+
 ## JSON report
 
 ```bash
@@ -82,7 +103,7 @@ Row numbers count CSV records, including the header as row 1. A quoted value wit
 | --- | --- |
 | 0 | No issues found in these basic checks |
 | 1 | Data or header issues found |
-| 2 | File, encoding, or parsing error |
+| 2 | File, encoding, parsing, or option error |
 
 ## Tests
 
