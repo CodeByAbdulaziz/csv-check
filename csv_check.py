@@ -8,7 +8,12 @@ from pathlib import Path
 import sys
 
 
-def check_csv(path: Path, delimiter: str = ",", unique_columns: list[str] | None = None) -> dict:
+def check_csv(
+    path: Path,
+    delimiter: str = ",",
+    unique_columns: list[str] | None = None,
+    required_columns: list[str] | None = None,
+) -> dict:
     with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.reader(file, delimiter=delimiter, strict=True)
         headers = next(reader, None)
@@ -22,9 +27,18 @@ def check_csv(path: Path, delimiter: str = ",", unique_columns: list[str] | None
         for index, name in enumerate(names, start=1):
             if not name:
                 header_issues.append(f"Column {index} has no name.")
-        for name, count in Counter(names).items():
+        header_counts = Counter(names)
+        for name, count in header_counts.items():
             if name and count > 1:
                 header_issues.append(f"Header {name!r} is repeated.")
+
+        missing_required = []
+        for name in dict.fromkeys(name.strip() for name in required_columns or []):
+            if not name:
+                raise ValueError("Use a non-empty column name with --require.")
+            if name not in header_counts:
+                header_issues.append(f"Required column {name!r} is missing.")
+                missing_required.append(name)
 
         unique_checks = []
         unique_seen = []
@@ -92,6 +106,8 @@ def check_csv(path: Path, delimiter: str = ",", unique_columns: list[str] | None
         "has_issues": bool(header_issues or sum(missing) or duplicate_rows or row_width_issues
                            or any(check["duplicates"] for check in unique_checks)),
     }
+    if required_columns:
+        report["missing_required_columns"] = missing_required
     if unique_checks:
         report["unique_columns"] = unique_checks
     return report
@@ -146,12 +162,15 @@ def main(argv=None) -> int:
     parser.add_argument("file", type=Path, help="Path to a UTF-8 CSV file")
     parser.add_argument("--delimiter", type=parse_delimiter, default=",", help="Field separator (default: comma)")
     parser.add_argument("--json", action="store_true", help="Print the report as JSON")
+    parser.add_argument("--require", action="append", default=[], metavar="COLUMN",
+                        help="Check that the header includes this column. Repeat for more columns.")
     parser.add_argument("--unique", action="append", default=[], metavar="COLUMN",
                         help="Check that non-empty values in this column are unique; repeat for more columns")
     args = parser.parse_args(argv)
 
     try:
-        report = check_csv(args.file, delimiter=args.delimiter, unique_columns=args.unique)
+        report = check_csv(args.file, delimiter=args.delimiter, unique_columns=args.unique,
+                           required_columns=args.require)
     except (OSError, UnicodeError, csv.Error, ValueError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2

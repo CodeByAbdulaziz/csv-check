@@ -10,6 +10,7 @@ A small Python tool to find common problems in CSV files before analysis.
 - Repeated rows
 - Repeated values in selected columns, such as order IDs
 - Missing or repeated column names
+- Required columns missing from an export
 - Rows with too many or too few columns
 - Empty files and CSV parsing errors
 
@@ -62,6 +63,22 @@ python csv_check.py examples/semicolon_sales.csv --delimiter ";"
 This sample has three rows and no issues. Quoted separators stay inside the cell, so `"Store A; morning shift"` is one value.
 
 You can also combine this option with `--json`. The separator must be one character; newlines and NUL are not allowed. Pass an actual tab character for tab-separated files.
+
+## Required columns
+
+If a report needs a specific set of columns, check each name with `--require`.
+
+```bash
+python csv_check.py examples/clean_sales.csv --require city --require sales_sar
+```
+
+Both columns are present, so this example passes. Try a missing column with JSON output.
+
+```bash
+python csv_check.py examples/clean_sales.csv --require order_id --json
+```
+
+The report includes `"missing_required_columns": ["order_id"]` and the command returns exit code 1. The other checks still run. Column order and extra columns are fine. Names are case-sensitive and ignore spaces at the start and end.
 
 ## Unique values in a column
 

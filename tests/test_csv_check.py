@@ -111,6 +111,45 @@ class CsvCheckTests(unittest.TestCase):
                 self.assertIn("Use one character", errors.getvalue())
                 self.assertNotIn("Traceback", errors.getvalue())
 
+    def test_missing_required_columns_are_reported_once_in_requested_order(self):
+        self.write_csv("city,total_sar\nRiyadh,12\n")
+        self.assertNotIn("missing_required_columns", check_csv(self.path))
+        args = ("--require", "city", "--require", "order_id", "--require", "City",
+                "--require", " order_id ")
+        code, output, errors = self.run_cli(*args)
+        self.assertEqual((code, errors), (1, ""))
+        self.assertIn("Header issues: 2", output)
+        self.assertEqual(output.count("Required column 'order_id' is missing."), 1)
+        code, output, errors = self.run_cli(*args, "--json")
+        report = json.loads(output)
+        self.assertEqual((code, errors), (1, ""))
+        self.assertEqual(report["missing_required_columns"], ["order_id", "City"])
+        self.assertTrue(report["has_issues"])
+
+    def test_required_columns_allow_extra_fields_and_any_order(self):
+        self.write_csv("\ufeff order_id ;note;city\nA1;first;Riyadh\n")
+        code, output, errors = self.run_cli(
+            "--delimiter", ";", "--require", " city ", "--require", "order_id",
+            "--unique", "order_id", "--json"
+        )
+        self.assertEqual((code, errors), (0, ""))
+        report = json.loads(output)
+        self.assertEqual(report["missing_required_columns"], [])
+        self.assertEqual(report["unique_columns"][0]["name"], "order_id")
+
+    def test_missing_required_columns_do_not_stop_row_checks(self):
+        self.write_csv("city,amount\nRiyadh,\nRiyadh,\n")
+        report = check_csv(self.path, required_columns=["order_id"])
+        self.assertEqual(report["missing_required_columns"], ["order_id"])
+        self.assertEqual(report["missing_cells"], 2)
+        self.assertEqual(report["duplicate_rows"], [3])
+
+    def test_blank_required_name_is_an_option_error(self):
+        self.write_csv("city\nRiyadh\n")
+        code, output, errors = self.run_cli("--require", "  ", "--json")
+        self.assertEqual((code, output), (2, ""))
+        self.assertIn("non-empty column name", errors)
+
     def test_unique_column_finds_repeats_in_different_rows(self):
         self.write_csv("order_id,amount\nA100,120\nA101,85\nA100,150\nA100,99\n")
         self.assertFalse(check_csv(self.path)["has_issues"])
