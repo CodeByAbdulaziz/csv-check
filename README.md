@@ -2,7 +2,21 @@
 
 [![Tests](https://github.com/CodeByAbdulaziz/csv-check/actions/workflows/tests.yml/badge.svg)](https://github.com/CodeByAbdulaziz/csv-check/actions/workflows/tests.yml)
 
-A small Python tool to find common problems in CSV files before analysis.
+Check a CSV before you use it in a report. Open a file in your browser or use the Python command line.
+
+**[Try CSV Check](https://codebyabdulaziz.github.io/csv-check/)** · [العربية](https://codebyabdulaziz.github.io/csv-check/?lang=ar) · [Order audit example](docs/order-audit/README.md)
+
+## Try the order audit
+
+The demo starts with seven fictional Saudi orders. One amount is missing and two order IDs repeat. One of those repeats is also an exact copy of a row. The four findings affect three rows.
+
+Open **Issues** to see the row numbers, then select **View corrected**. The original total was SAR 125 too high. The [case study](docs/order-audit/README.md) explains how the sample receipts were used to correct it.
+
+## Check your own file
+
+Open or drop a UTF-8 CSV or TSV. The browser checks your file locally. In **Check settings**, choose the separator, required columns and any columns that should have unique values. Export the findings as JSON. The report can include repeated key values and column names.
+
+The web version accepts files up to 5 MiB, 100,000 data rows, 500 columns, one million cells and 131,072 characters per field. It previews up to 100 rows and lists up to 500 issues. Counts cover the whole file. To run it locally, use `python -m http.server 8000 --directory docs --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/).
 
 ## What it checks
 
@@ -14,7 +28,7 @@ A small Python tool to find common problems in CSV files before analysis.
 - Rows with too many or too few columns
 - Empty files and CSV parsing errors
 
-## Run
+## Run in Python
 
 You need Python 3.10 or newer. There are no packages to install.
 
@@ -128,7 +142,7 @@ Row numbers count CSV records, including the header as row 1. A quoted value wit
 python -m unittest discover -s tests -v
 ```
 
-Tests also run on GitHub when code is pushed or a pull request is opened.
+For the browser checks, use Node.js 24 and run `node --test tests/inspect.test.mjs`. Both suites run on GitHub for pushes and pull requests.
 
 ## Limits
 
